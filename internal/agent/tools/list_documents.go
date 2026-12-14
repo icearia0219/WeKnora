@@ -170,10 +170,10 @@ func (t *ListDocumentsTool) Execute(ctx context.Context, args json.RawMessage) (
 		data["next_page"] = page + 1
 	}
 	output := b.String()
-	if len(filtered) == 0 {
+	if len(filtered) == 0 && total == 0 {
 		if keyword != "" {
 			output = fmt.Sprintf("No documents matching %q in knowledge base %s.", keyword, kbID)
-		} else if total == 0 {
+		} else {
 			output = fmt.Sprintf("Knowledge base %s has no documents.", kbID)
 		}
 	}

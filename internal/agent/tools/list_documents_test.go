@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Tencent/WeKnora/internal/modelcontext"
 	"github.com/Tencent/WeKnora/internal/types"
 )
 
@@ -83,6 +84,24 @@ func TestListDocumentsKeywordFilterAndEmptyStatement(t *testing.T) {
 	res, err = tool.Execute(context.Background(), json.RawMessage(`{"knowledge_base_id":"kb-1","keyword":"zzz"}`))
 	if err != nil || !res.Success || !strings.Contains(res.Output, `No documents matching "zzz"`) {
 		t.Fatalf("empty keyword result: res=%+v err=%v", res, err)
+	}
+}
+
+func TestListDocumentsKeywordPastLastPageKeepsMatches(t *testing.T) {
+	tool := newListDocumentsFixture()
+	// Page 2 exists before the keyword narrows three documents down to two.
+	args := json.RawMessage(`{"knowledge_base_id":"kb-1","page":2,"page_size":2,"keyword":"alpha"}`)
+	res, err := tool.Execute(t.Context(), args)
+	if err != nil || !res.Success {
+		t.Fatalf("res=%+v err=%v", res, err)
+	}
+	rows, _ := res.Data["documents"].([]map[string]interface{})
+	if len(rows) != 0 || res.Data["total_docs"] != int64(2) || res.Data["next_page"] != nil {
+		t.Fatalf("unexpected page data: %+v", res.Data)
+	}
+	output := modelcontext.NewRegistry(true).ModelToolResultForTool(ToolListDocuments, res)
+	if !strings.Contains(output, `total="2" page="2"`) || !strings.Contains(output, `keyword="alpha"`) {
+		t.Fatalf("empty page lost the matching total or filter: %s", output)
 	}
 }
 
